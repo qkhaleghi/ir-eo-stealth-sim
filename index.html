@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شبیه‌ساز پنهان‌کاری IR/EO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    background: #0a0e17; color: #e0e6f0;
+    min-height: 100vh; padding: 16px;
+  }
+  .app { max-width: 1400px; margin: 0 auto;
+    display: grid; grid-template-columns: 340px 1fr; gap: 16px; }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+  .panel { background: #131a26; border: 1px solid #1f2a3d;
+    border-radius: 12px; padding: 16px; }
+  h1 { font-size: 18px; margin-bottom: 12px; color: #7dd3fc; }
+  h2 { font-size: 12px; margin: 16px 0 8px; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.05em; }
+  .control { margin-bottom: 14px; }
+  .control label { display: flex; justify-content: space-between;
+    font-size: 13px; margin-bottom: 6px; color: #cbd5e1; }
+  .control .val { color: #7dd3fc; font-weight: 600; }
+  input[type=range] { width: 100%; height: 6px; -webkit-appearance: none;
+    background: #1f2a3d; border-radius: 3px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none;
+    width: 16px; height: 16px; border-radius: 50%; background: #38bdf8;
+    cursor: pointer; box-shadow: 0 0 8px #38bdf880; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; padding: 8px 4px; background: #1a2332;
+    border: 1px solid #2a3a52; color: #94a3b8; border-radius: 6px;
+    font-size: 12px; cursor: pointer; transition: all 0.15s; min-width: 60px; }
+  .seg button.active { background: #0ea5e9; border-color: #0ea5e9; color: white; }
+  .seg button:hover { border-color: #38bdf8; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .presets button { padding: 8px; background: #1a2332;
+    border: 1px solid #2a3a52; color: #cbd5e1; border-radius: 6px;
+    font-size: 12px; cursor: pointer; }
+  .presets button:hover { border-color: #38bdf8; background: #1e2a3d; }
+  .results { display: grid; gap: 16px; }
+  .score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .score-card { background: #131a26; border: 1px solid #1f2a3d;
+    border-radius: 12px; padding: 16px; text-align: center; }
+  .score-card .label { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+  .score-card .big { font-size: 42px; font-weight: 800; line-height: 1; }
+  .score-card .sub { font-size: 12px; color: #64748b; margin-top: 6px; }
+  .bar { height: 8px; background: #1f2a3d; border-radius: 4px;
+    overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .comp-row { display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; font-size: 13px; }
+  .comp-row .name { width: 130px; color: #94a3b8; }
+  .comp-row .bar { flex: 1; margin: 0; }
+  .comp-row .pct { width: 60px; text-align: left; color: #cbd5e1; font-size: 12px; }
+  canvas { width: 100%; display: block; border-radius: 8px; }
+  .risk { padding: 12px; border-radius: 8px; font-size: 13px;
+    line-height: 1.7; margin-top: 12px; }
+  .risk.high { background: #3b0d0d; border: 1px solid #7f1d1d; color: #fecaca; }
+  .risk.medium { background: #3b2e0d; border: 1px solid #7f5f1d; color: #fde68a; }
+  .risk.low { background: #0d3b1f; border: 1px solid #1d7f3d; color: #bbf7d0; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: #94a3b8;
+    margin-top: 8px; justify-content: center; flex-wrap: wrap; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h1>🛩️ شبیه‌ساز پنهان‌کاری IR/EO</h1>
+
+    <h2>شرایط جوی</h2>
+    <div class="control">
+      <label>دما (°C) <span class="val" id="tempVal">15</span></label>
+      <input type="range" id="temp" min="-30" max="50" value="15">
+    </div>
+    <div class="control">
+      <label>رطوبت نسبی (%) <span class="val" id="humidityVal">50</span></label>
+      <input type="range" id="humidity" min="0" max="100" value="50">
+    </div>
+    <div class="control">
+      <label>پوشش ابر (%) <span class="val" id="cloudVal">30</span></label>
+      <input type="range" id="cloud" min="0" max="100" value="30">
+    </div>
+    <div class="control">
+      <label>بارش (mm/h) <span class="val" id="precipVal">0</span></label>
+      <input type="range" id="precip" min="0" max="30" value="0" step="0.5">
+    </div>
+    <div class="control">
+      <label>دید افقی (km) <span class="val" id="visibilityVal">20</span></label>
+      <input type="range" id="visibility" min="0.1" max="50" value="20" step="0.1">
+    </div>
+    <div class="control">
+      <label>زمان روز</label>
+      <div class="seg" id="timeSeg">
+        <button data-v="night">شب</button>
+        <button data-v="dawn">گرگ‌ومیش</button>
+        <button data-v="day" class="active">روز</button>
+      </div>
+    </div>
+
+    <h2>پارامترهای هدف</h2>
+    <div class="control">
+      <label>ارتفاع پرواز (km) <span class="val" id="altitudeVal">5</span></label>
+      <input type="range" id="altitude" min="0.2" max="15" value="5" step="0.1">
+    </div>
+    <div class="control">
+      <label>زاویه دید (Aspect)</label>
+      <div class="seg" id="aspectSeg">
+        <button data-v="front">جلو</button>
+        <button data-v="side" class="active">پهلو</button>
+        <button data-v="rear">عقب</button>
+      </div>
+    </div>
+    <div class="control">
+      <label>توان موتور (%) <span class="val" id="thrustVal">70</span></label>
+      <input type="range" id="thrust" min="0" max="100" value="70">
+    </div>
+
+    <h2>سناریوهای آماده</h2>
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <div class="results">
+    <div class="score-row">
+      <div class="score-card">
+        <div class="label">سختی شناسایی IR (فروسرخ)</div>
+        <div class="big" id="irScore">—</div>
+        <div class="bar"><div class="bar-fill" id="irBar"></div></div>
+        <div class="sub" id="irRange">—</div>
+      </div>
+      <div class="score-card">
+        <div class="label">سختی شناسایی EO (مرئی)</div>
+        <div class="big" id="eoScore">—</div>
+        <div class="bar"><div class="bar-fill" id="eoBar"></div></div>
+        <div class="sub" id="eoRange">—</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>نمای مقطع برد شناسایی</h2>
+      <canvas id="viz" height="320"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#ef4444"></span>برد IR</span>
+        <span><span class="dot" style="background:#f59e0b"></span>برد EO</span>
+        <span><span class="dot" style="background:#38bdf8"></span>هواپیما (در فاصله ۲۰km)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>تحلیل مؤلفه‌ها</h2>
+      <div id="components"></div>
+      <div class="risk" id="riskBox">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  temp: 15, humidity: 50, cloud: 30, precip: 0, visibility: 20,
+  timeOfDay: 'day', altitude: 5, aspect: 'side', thrust: 70
+};
+
+const presets = [
+  { name: '☀️ روز صاف',      s: { temp: 25, humidity: 25, cloud: 5,   precip: 0,  visibility: 40, timeOfDay: 'day',   aspect: 'side',  thrust: 70 } },
+  { name: '🌫️ مه غلیظ',      s: { temp: 5,  humidity: 95, cloud: 100, precip: 0,  visibility: 0.5,timeOfDay: 'day',   aspect: 'side',  thrust: 70 } },
+  { name: '🌧️ باران شدید',   s: { temp: 10, humidity: 95, cloud: 100, precip: 20, visibility: 3,  timeOfDay: 'day',   aspect: 'side',  thrust: 70 } },
+  { name: '❄️ شب سرد صاف',   s: { temp: -15,humidity: 30, cloud: 0,   precip: 0,  visibility: 40, timeOfDay: 'night', aspect: 'rear',  thrust: 80 } },
+  { name: '🌙 شب ابری مرطوب',s: { temp: 8,  humidity: 85, cloud: 90,  precip: 0,  visibility: 8,  timeOfDay: 'night', aspect: 'side',  thrust: 70 } },
+  { name: '🏜️ صحرای گرم',   s: { temp: 42, humidity: 10, cloud: 0,   precip: 0,  visibility: 30, timeOfDay: 'day',   aspect: 'front', thrust: 70 } },
+  { name: '🌁 مهدود/غبار',   s: { temp: 20, humidity: 40, cloud: 20,  precip: 0,  visibility: 4,  timeOfDay: 'day',   aspect: 'side',  thrust: 70 } },
+  { name: '🌅 گرگ‌ومیش مرطوب',s: { temp: 12, humidity: 80, cloud: 50,  precip: 0,  visibility: 10, timeOfDay: 'dawn',  aspect: 'side',  thrust: 70 } },
+];
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function computeIR(p) {
+  // ضریب خاموشی اتمسفر در باند ۴.۵ میکرون (km⁻¹)
+  let alpha = 0.03;                              // هوای صاف و خشک
+  alpha += 0.05 * (p.humidity / 100);            // بخار آب
+  alpha += 1.5 / Math.max(p.visibility, 0.1);    // هواویزها (Koschmieder)
+  alpha += p.precip * 0.08;                      // بارش
+
+  // کنتراست پس‌زمینه
+  const skyClarity = 1 - p.cloud / 100;
+  let bgFactor = p.timeOfDay === 'night' ? 0.9
+               : p.timeOfDay === 'dawn'  ? 0.75 : 0.55;
+  bgFactor *= (0.6 + 0.4 * skyClarity);          // ابر پس‌زمینه را گرم‌تر می‌کند
+
+  // امضای هدف
+  const aspectFactor   = p.aspect === 'rear' ? 1.0 : p.aspect === 'side' ? 0.62 : 0.32;
+  const thrustFactor   = 0.35 + 0.65 * (p.thrust / 100);
+  const altitudeFactor = 1 - 0.03 * p.altitude;
+  const tempFactor     = 1 - 0.006 * p.temp;
+  const target = aspectFactor * thrustFactor * altitudeFactor * tempFactor;
+
+  const contrast = 6 * target / (0.25 + bgFactor * 0.6);
+  const R = Math.log(Math.max(contrast, 1.05)) / alpha;
+  return { alpha, bgFactor, target, contrast, R };
+}
+
+function computeEO(p) {
+  const lightFactor = p.timeOfDay === 'night' ? 0.12
+                    : p.timeOfDay === 'dawn'  ? 0.55 : 1.0;
+  const aspectFactor = p.aspect === 'rear' ? 1.0
+                     : p.aspect === 'side' ? 0.75 : 0.55;
+  const R = p.visibility * 1.3 * lightFactor * (0.55 + 0.45 * aspectFactor);
+  return { R, lightFactor };
+}
+
+const scoreFromRange = R => clamp(100 * Math.exp(-R / 18), 0, 100);
+
+function render() {
+  const p = state;
+  const ir = computeIR(p);
+  const eo = computeEO(p);
+  const irScore = scoreFromRange(ir.R);
+  const eoScore = scoreFromRange(eo.R);
+
+  document.getElementById('irScore').textContent = Math.round(irScore);
+  document.getElementById('eoScore').textContent = Math.round(eoScore);
+  document.getElementById('irRange').textContent = `برد تخمینی: ${ir.R.toFixed(1)} km`;
+  document.getElementById('eoRange').textContent = `برد تخمینی: ${eo.R.toFixed(1)} km`;
+
+  const irColor = irScore > 66 ? '#22c55e' : irScore > 33 ? '#f59e0b' : '#ef4444';
+  const eoColor = eoScore > 66 ? '#22c55e' : eoScore > 33 ? '#f59e0b' : '#ef4444';
+  const irEl = document.getElementById('irScore');
+  const eoEl = document.getElementById('eoScore');
+  irEl.style.color = irColor; eoEl.style.color = eoColor;
+  document.getElementById('irBar').style.width = irScore + '%';
+  document.getElementById('irBar').style.background = irColor;
+  document.getElementById('eoBar').style.width = eoScore + '%';
+  document.getElementById('eoBar').style.background = eoColor;
+
+  const comps = [
+    { name: 'خاموشی جو (α)',  value: clamp(100 * (1 - Math.exp(-ir.alpha * 3)), 0, 100), desc: `${ir.alpha.toFixed(3)} km⁻¹` },
+    { name: 'کنتراست پس‌زمینه', value: clamp(ir.bgFactor * 100, 0, 100), desc: `${(ir.bgFactor * 100).toFixed(0)}%` },
+    { name: 'امضای هدف',       value: clamp(ir.target * 100, 0, 100),   desc: `${(ir.target * 100).toFixed(0)}%` },
+    { name: 'شدت نور (EO)',    value: clamp(eo.lightFactor * 100, 0, 100), desc: `${(eo.lightFactor * 100).toFixed(0)}%` },
+  ];
+  document.getElementById('components').innerHTML = comps.map(c => {
+    const col = c.value > 66 ? '#ef4444' : c.value > 33 ? '#f59e0b' : '#22c55e';
+    return `<div class="comp-row">
+      <span class="name">${c.name}</span>
+      <div class="bar"><div class="bar-fill" style="width:${c.value}%;background:${col}"></div></div>
+      <span class="pct">${c.desc}</span>
+    </div>`;
+  }).join('');
+
+  const avg = (irScore + eoScore) / 2;
+  const box = document.getElementById('riskBox');
+  if (avg > 66) {
+    box.className = 'risk low';
+    box.innerHTML = '✅ <b>ریسک پایین</b> — شرایط جوی دید IR/EO را به‌شدت مختل کرده. هواپیما با احتمال کم شناسایی می‌شود.';
+  } else if (avg > 33) {
+    box.className = 'risk medium';
+    box.innerHTML = '⚠️ <b>ریسک متوسط</b> — یک یا هر دو باند هنوز در برد متوسط کار می‌کنند. پرواز ارتفاع پایین و استفاده از پس‌زمینه شلوغ توصیه می‌شود.';
+  } else {
+    box.className = 'risk high';
+    box.innerHTML = '🚨 <b>ریسک بالا</b> — حسگرها در برد زیاد هدف را می‌بینند. تنها راهکار: ارتفاع بسیار پایین، عوارض زمین، مانور.';
+  }
+
+  drawViz(ir, eo, p);
+}
+
+function drawViz(ir, eo, p) {
+  const canvas = document.getElementById('viz');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = 320;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // آسمان
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  if (p.timeOfDay === 'night') { grad.addColorStop(0, '#0b1220'); grad.addColorStop(0.7, '#16243a'); grad.addColorStop(1, '#243a1a'); }
+  else if (p.timeOfDay === 'dawn') { grad.addColorStop(0, '#1a1f3a'); grad.addColorStop(0.5, '#4a3a2a'); grad.addColorStop(1, '#2a3a1a'); }
+  else { grad.addColorStop(0, '#3a6ea5'); grad.addColorStop(0.6, '#7ba7d6'); grad.addColorStop(1, '#5a7a3a'); }
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  const groundY = H - 30;
+  ctx.fillStyle = '#2a3a1a'; ctx.fillRect(0, groundY, W, 30);
+
+  // ابر
+  if (p.cloud > 10) {
+    ctx.fillStyle = `rgba(200,210,230,${0.18 * p.cloud / 100})`;
+    ctx.fillRect(0, 20, W, 120);
+  }
+
+  const maxRange = 50;
+  const scaleX = W / (2 * maxRange);
+  const cx = W / 2, cy = groundY;
+  const scaleY = (groundY - 20) / 15;
+
+  // پر کردن محدوده شناسایی
+  const drawFill = (range, color, alpha) => {
+    if (range < 0.05) return;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(range, maxRange) * scaleX, Math.PI, 2 * Math.PI);
+    ctx.lineTo(cx, cy); ctx.closePath();
+    ctx.fillStyle = color; ctx.globalAlpha = alpha; ctx.fill();
+    ctx.globalAlpha = 1;
+  };
+  drawFill(ir.R, '#ef4444', 0.12);
+  drawFill(eo.R, '#f59e0b', 0.08);
+
+  // کمان‌های برد
+  const drawRing = (range, color) => {
+    if (range < 0.05) return;
+    const rr = Math.min(range, maxRange) * scaleX;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rr, Math.PI, 2 * Math.PI);
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  drawRing(ir.R, '#ef4444');
+  drawRing(eo.R, '#f59e0b');
+
+  // برچسب برد
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = '#fca5a5'; ctx.textAlign = 'left';
+  const rx = cx + Math.min(ir.R, maxRange) * scaleX;
+  if (rx < W - 70) ctx.fillText(`IR ${ir.R.toFixed(1)} km`, Math.min(rx + 4, W - 70), cy - 8);
+  ctx.fillStyle = '#fcd34d';
+  const ex = cx + Math.min(eo.R, maxRange) * scaleX;
+  if (ex < W - 70) ctx.fillText(`EO ${eo.R.toFixed(1)} km`, Math.min(ex + 4, W - 70), cy - 22);
+
+  // سنسور
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy); ctx.lineTo(cx - 6, cy + 10); ctx.lineTo(cx + 6, cy + 10);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.font = '10px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('سنسور', cx, cy + 22);
+
+  // هواپیما در فاصله ثابت ۲۰ km
+  const FIXED_DIST = 20;
+  const acX = cx + FIXED_DIST * scaleX;
+  const acY = cy - p.altitude * scaleY;
+
+  const detectedByIR = FIXED_DIST <= ir.R;
+  const detectedByEO = FIXED_DIST <= eo.R;
+  const anyDetected = detectedByIR || detectedByEO;
+  const acColor = anyDetected ? '#ef4444' : '#38bdf8';
+
+  ctx.save();
+  ctx.translate(acX, acY);
+  ctx.fillStyle = acColor;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(-14, -3); ctx.lineTo(-18, 0); ctx.lineTo(-14, 3);
+  ctx.closePath(); ctx.fill();
+  if (p.thrust > 60) {
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 22);
+    glow.addColorStop(0, `rgba(255,100,0,${0.6 * p.thrust / 100})`);
+    glow.addColorStop(1, 'rgba(255,100,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // وضعیت شناسایی
+  ctx.font = 'bold 12px system-ui';
+  ctx.textAlign = 'right';
+  const statusText = detectedByIR && detectedByEO ? '🚨 شناسایی در هر دو باند'
+                   : detectedByIR ? '🚨 شناسایی IR'
+                   : detectedByEO ? '⚠️ شناسایی EO'
+                   : '✅ خارج از برد شناسایی';
+  ctx.fillStyle = anyDetected ? '#fca5a5' : '#86efac';
+  ctx.fillText(statusText, W - 10, 22);
+
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText(`ارتفاع ${p.altitude} km • ${p.aspect === 'rear' ? 'عقب' : p.aspect === 'side' ? 'پهلو' : 'جلو'} • فاصله هدف ۲۰ km`, 10, 22);
+}
+
+// اتصال کنترل‌ها
+['temp','humidity','cloud','precip','visibility','altitude','thrust'].forEach(id => {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById(id + 'Val');
+  el.addEventListener('input', () => {
+    state[id] = parseFloat(el.value);
+    valEl.textContent = el.value;
+    render();
+  });
+});
+
+function bindSeg(segId, key) {
+  document.getElementById(segId).addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    document.querySelectorAll(`#${segId} button`).forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state[key] = btn.dataset.v;
+    render();
+  });
+}
+bindSeg('timeSeg', 'timeOfDay');
+bindSeg('aspectSeg', 'aspect');
+
+// پریست‌ها
+const presetsEl = document.getElementById('presets');
+presets.forEach(pr => {
+  const b = document.createElement('button');
+  b.textContent = pr.name;
+  b.addEventListener('click', () => {
+    Object.assign(state, pr.s);
+    ['temp','humidity','cloud','precip','visibility','altitude','thrust'].forEach(id => {
+      if (state[id] !== undefined) {
+        document.getElementById(id).value = state[id];
+        document.getElementById(id + 'Val').textContent = state[id];
+      }
+    });
+    document.querySelectorAll('#timeSeg button').forEach(b =>
+      b.classList.toggle('active', b.dataset.v === state.timeOfDay));
+    document.querySelectorAll('#aspectSeg button').forEach(b =>
+      b.classList.toggle('active', b.dataset.v === state.aspect));
+    render();
+  });
+  presetsEl.appendChild(b);
+});
+
+render();
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>
