@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![No Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)]()
 
-🔗 **[مشاهده دموی زنده](https://USERNAME.github.io/ir-eo-stealth-sim/)** ← *لینک را با آدرس خود جایگزین کنید*
+🔗 **[مشاهده دموی زنده](https://qkhaleghi.github.io/ir-eo-stealth-sim/index.html)** ← *لینک را با آدرس خود جایگزین کنید*
 
 </div>
 
